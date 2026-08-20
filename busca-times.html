@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Busca de Times — SportsDB</title>
+
+<!-- Fontes do Google Fonts: uma "de placar" para títulos e uma legível para o resto -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  /* ===== Paleta de cores (tema "campo de futebol") ===== */
+  :root {
+    --verde-escuro: #0f3d2e;   /* fundo, tipo gramado à noite */
+    --verde-medio: #1f5c45;    /* cartões e detalhes */
+    --verde-claro: #52b788;    /* destaque / botão */
+    --branco-gramado: #f4f7f2; /* texto e linhas do campo */
+    --amarelo-placar: #ffb703; /* número de destaque (capacidade) */
+    --cinza-texto: #cfd9d4;    /* texto secundário */
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: 'Inter', sans-serif;
+    background: var(--verde-escuro);
+    background-image:
+      linear-gradient(var(--verde-escuro), var(--verde-escuro)),
+      repeating-linear-gradient(
+        90deg,
+        rgba(255,255,255,0.03) 0px,
+        rgba(255,255,255,0.03) 60px,
+        transparent 60px,
+        transparent 120px
+      );
+    color: var(--branco-gramado);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 16px;
+  }
+
+  /* ===== Cabeçalho ===== */
+  header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.2rem, 6vw, 3.2rem);
+    letter-spacing: 2px;
+    margin: 0;
+    color: var(--branco-gramado);
+  }
+
+  header p {
+    color: var(--cinza-texto);
+    margin-top: 4px;
+    font-size: 0.95rem;
+  }
+
+  /* ===== Campo de busca ===== */
+  .busca {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    max-width: 420px;
+    margin-bottom: 28px;
+  }
+
+  #campoTime {
+    flex: 1;
+    padding: 12px 16px;
+    border-radius: 8px;
+    border: 2px solid var(--verde-medio);
+    background: var(--branco-gramado);
+    color: #0f3d2e;
+    font-size: 1rem;
+    outline: none;
+  }
+
+  #campoTime:focus {
+    border-color: var(--verde-claro);
+  }
+
+  #botaoBuscar {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    background: var(--verde-claro);
+    color: #0f3d2e;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: transform 0.1s ease, background 0.2s ease;
+  }
+
+  #botaoBuscar:hover { background: #6fd6a3; }
+  #botaoBuscar:active { transform: scale(0.97); }
+
+  /* ===== Mensagens de status (carregando / erro) ===== */
+  #mensagem {
+    min-height: 24px;
+    color: var(--amarelo-placar);
+    font-weight: 600;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+
+  /* ===== Cartão de resultado ===== */
+  .cartao {
+    display: none; /* fica escondido até termos um resultado */
+    width: 100%;
+    max-width: 420px;
+    background: var(--verde-medio);
+    border-radius: 16px;
+    padding: 24px;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+  }
+
+  .cartao img {
+    width: 130px;
+    height: 130px;
+    object-fit: contain;
+    background: var(--branco-gramado);
+    border-radius: 50%;
+    padding: 10px;
+    margin-bottom: 14px;
+  }
+
+  .cartao h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem;
+    letter-spacing: 1px;
+    margin: 0 0 16px 0;
+  }
+
+  /* Linha de informação: rótulo à esquerda, valor à direita */
+  .info {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-top: 1px solid rgba(255,255,255,0.15);
+    font-size: 0.95rem;
+  }
+
+  .info span:first-child {
+    color: var(--cinza-texto);
+  }
+
+  .info span:last-child {
+    font-weight: 600;
+  }
+
+  /* Destaque "placar" para a capacidade do estádio */
+  #capacidade {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    color: var(--amarelo-placar);
+    letter-spacing: 1px;
+  }
+
+  footer {
+    margin-top: auto;
+    padding-top: 40px;
+    color: var(--cinza-texto);
+    font-size: 0.8rem;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+  <header>
+    <h1>Busca de Times</h1>
+    <p>Digite o nome de um time e veja os dados do clube (dados via TheSportsDB)</p>
+  </header>
+
+  <!-- Campo de busca -->
+  <div class="busca">
+    <input type="text" id="campoTime" placeholder="Ex: Flamengo, Arsenal, Barcelona..." />
+    <button id="botaoBuscar">Buscar</button>
+  </div>
+
+  <!-- Aqui mostramos "Buscando..." ou mensagens de erro -->
+  <p id="mensagem"></p>
+
+  <!-- Cartão que mostra o resultado -->
+  <div class="cartao" id="cartaoResultado">
+    <img id="escudo" src="" alt="Escudo do time">
+    <h2 id="nomeTime"></h2>
+
+    <div class="info">
+      <span>Estádio</span>
+      <span id="estadio"></span>
+    </div>
+
+    <div class="info">
+      <span>Cidade</span>
+      <span id="cidade"></span>
+    </div>
+
+    <div class="info">
+      <span>Capacidade</span>
+      <span id="capacidade"></span>
+    </div>
+  </div>
+
+  <footer>Dados fornecidos por TheSportsDB</footer>
+
+  <script>
+    // URL base da API (fornecida pela atividade)
+    const URL_BASE = "https://www.thesportsdb.com/api/v1/json/123/searchteams.php";
+
+    // Pegamos os elementos da página que vamos usar várias vezes
+    const campoTime = document.getElementById("campoTime");
+    const botaoBuscar = document.getElementById("botaoBuscar");
+    const mensagem = document.getElementById("mensagem");
+    const cartaoResultado = document.getElementById("cartaoResultado");
+
+    // Função principal: busca o time na API
+    // Usamos "async" porque vamos usar "await" dentro dela
+    async function buscarTime() {
+      // 1) Pegamos o texto digitado pelo usuário, sem espaços nas pontas
+      const nomeDigitado = campoTime.value.trim();
+
+      // Se o usuário não digitou nada, avisamos e paramos aqui
+      if (nomeDigitado === "") {
+        mensagem.textContent = "Digite o nome de um time antes de buscar.";
+        cartaoResultado.style.display = "none";
+        return;
+      }
+
+      // 2) Enquanto a busca acontece, escondemos o resultado anterior
+      //    e mostramos uma mensagem de "carregando"
+      cartaoResultado.style.display = "none";
+      mensagem.textContent = "Buscando...";
+
+      try {
+        // 3) Montamos a URL final juntando a URL base com o parâmetro "t"
+        //    encodeURIComponent evita problemas com espaços/acentos no nome
+        const url = `${URL_BASE}?t=${encodeURIComponent(nomeDigitado)}`;
+
+        // 4) Fazemos a requisição e esperamos ("await") a resposta chegar
+        const resposta = await fetch(url);
+
+        // Se a resposta não for "ok" (ex: erro 404, 500...), avisamos o erro
+        if (!resposta.ok) {
+          throw new Error("Não foi possível acessar a API.");
+        }
+
+        // 5) Convertemos a resposta para um objeto JavaScript (JSON)
+        const dados = await resposta.json();
+
+        // 6) A API retorna um array chamado "teams".
+        //    Se o time não existir, esse array vem como "null"
+        if (!dados.teams) {
+          mensagem.textContent = `Nenhum time encontrado com o nome "${nomeDigitado}".`;
+          return;
+        }
+
+        // 7) Pegamos apenas o primeiro time encontrado
+        const time = dados.teams[0];
+
+        // 8) Mostramos os dados na tela
+        exibirTime(time);
+        mensagem.textContent = "";
+
+      } catch (erro) {
+        // Se algo der errado (sem internet, API fora do ar, etc.)
+        console.error(erro);
+        mensagem.textContent = "Ocorreu um erro ao buscar o time. Tente novamente.";
+      }
+    }
+
+    // Função que pega os dados do time e coloca no cartão da página
+    function exibirTime(time) {
+      // Atenção: a atividade pede o campo "strTeamBadge", mas a API mudou
+      // e hoje devolve o escudo no campo "strBadge". Por segurança,
+      // checamos os dois nomes (o que existir primeiro é usado).
+      const urlEscudo = time.strTeamBadge || time.strBadge || "";
+      const imgEscudo = document.getElementById("escudo");
+
+      if (urlEscudo) {
+        imgEscudo.src = urlEscudo;
+        imgEscudo.style.display = "block";
+      } else {
+        // Se o time não tiver escudo cadastrado, escondemos a imagem
+        // em vez de mostrar o ícone de "imagem quebrada"
+        imgEscudo.style.display = "none";
+      }
+
+      document.getElementById("nomeTime").textContent = time.strTeam || "Nome não disponível";
+      document.getElementById("estadio").textContent = time.strStadium || "Não informado";
+      document.getElementById("cidade").textContent = time.strLocation || "Não informado";
+
+      // A capacidade às vezes vem vazia, então tratamos esse caso
+      document.getElementById("capacidade").textContent =
+        time.intStadiumCapacity ? Number(time.intStadiumCapacity).toLocaleString("pt-BR") : "Não informado";
+
+      // Agora que preenchemos tudo, mostramos o cartão
+      cartaoResultado.style.display = "block";
+    }
+
+    // 9) "Ouvintes de evento": disparam a busca quando o usuário
+    //    clica no botão OU aperta Enter no campo de texto
+    botaoBuscar.addEventListener("click", buscarTime);
+
+    campoTime.addEventListener("keydown", function (evento) {
+      if (evento.key === "Enter") {
+        buscarTime();
+      }
+    });
+  </script>
+
+</body>
+</html>
