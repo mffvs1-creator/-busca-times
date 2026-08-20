@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Busca de Times — SportsDB</title>
+
+<!-- Fontes do Google Fonts: uma "de placar" para títulos e uma legível para o resto -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<!-- Arquivo de estilos separado -->
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header>
+    <h1>Busca de Times</h1>
+    <p>Digite o nome de um time e veja os dados do clube (dados via TheSportsDB)</p>
+  </header>
+
+  <!-- Campo de busca -->
+  <div class="busca">
+    <input type="text" id="campoTime" placeholder="Ex: Flamengo, Arsenal, Barcelona...">
+    <button id="botaoBuscar">Buscar</button>
+  </div>
+
+  <!-- Aqui mostramos "Buscando..." ou mensagens de erro -->
+  <p id="mensagem"></p>
+
+  <!-- Cartão que mostra o resultado -->
+  <div class="cartao" id="cartaoResultado">
+    <img id="escudo" src="" alt="Escudo do time">
+    <h2 id="nomeTime"></h2>
+
+    <div class="info">
+      <span>Estádio</span>
+      <span id="estadio"></span>
+    </div>
+
+    <div class="info">
+      <span>Cidade</span>
+      <span id="cidade"></span>
+    </div>
+
+    <div class="info">
+      <span>Capacidade</span>
+      <span id="capacidade"></span>
+    </div>
+  </div>
+
+  <footer>Dados fornecidos por TheSportsDB</footer>
+
+  <!-- Arquivo de JavaScript separado, carregado no fim do body -->
+  <script src="script.js"></script>
+</body>
+</html>
